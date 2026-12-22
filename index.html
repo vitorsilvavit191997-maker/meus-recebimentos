@@ -65,6 +65,9 @@ dialog::backdrop{background:#0009}
 .mn small{display:block;color:var(--fraco)}
 #av{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;width:max-content;max-width:92vw;z-index:9}
 #av button{font-weight:700;text-decoration:underline}
+.li{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--linha)}
+.li input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--mic)}
+.li span{flex:1;overflow-wrap:anywhere}.li small{display:block;color:var(--fraco)}
 </style>
 </head>
 <body>
@@ -89,11 +92,17 @@ dialog::backdrop{background:#0009}
 <div class="ac"><button class="s" id="canc">Cancelar</button><button class="p" id="ok"></button></div>
 </div></dialog>
 <dialog id="dm"><div class="d mn"><h3>Menu</h3>
+<button id="mcol">Colar movimentações<small>Copie a lista que o Claude mandou e toque aqui</small></button>
 <button id="mvoz" hidden>Baixar voz para usar sem internet<small>O celular passa a entender a fala sem sinal</small></button>
 <button id="mbk">Guardar cópia de segurança<small id="ubk"></small></button>
 <button id="mre">Restaurar cópia<small>Junta com o que já está no aplicativo</small></button>
 <button id="mcsv">Planilha do mês<small>Abre no Excel ou no Google Planilhas</small></button>
 <button id="mfe">Fechar</button><input type="file" id="arq" accept=".json,application/json" hidden>
+</div></dialog>
+<dialog id="di"><div class="d"><h3>Colar movimentações</h3>
+<textarea id="itx" aria-label="Lista copiada" placeholder="Segure o dedo aqui e toque em Colar"></textarea>
+<p id="ires" role="status"></p><div id="ili"></div>
+<div class="ac"><button class="s" id="ican">Cancelar</button><button class="p" id="iok">Adicionar</button></div>
 </div></dialog>
 <div id="av" role="status" hidden><span></span><button hidden>Desfazer</button></div>
 <script>
@@ -433,6 +442,30 @@ $('mre').onclick=()=>$('arq').click();
 $('arq').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text()),t=new Set(L.map(x=>x.id));if(!Array.isArray(j.lancamentos))throw 0;
  const n=j.lancamentos.filter(x=>x&&x.id&&!t.has(x.id)&&x.valor>0&&/^\d{4}-\d\d-\d\d$/.test(x.data)).map(x=>({id:String(x.id),criado:+x.criado||0,tipo:x.tipo==='saida'?'saida':'entrada',valor:+x.valor,pessoa:String(x.pessoa||''),motivo:String(x.motivo||''),forma:String(x.forma||'Pix'),data:x.data}));
  if(grava([...L,...n])){$('dm').close();avisa(n.length?`${n.length} lançamentos restaurados.`:'Tudo dessa cópia já estava aqui.')}}catch(_){avisa('Esse arquivo não é uma cópia deste aplicativo.')}};
+
+/* colar lista: data | recebi ou paguei | valor | pessoa | motivo | forma */
+let imp=[];
+function lerLista(txt){
+ const tem={},ch=x=>x.data+x.tipo+Math.round(x.valor*100);for(const x of L)tem[ch(x)]=(tem[ch(x)]||0)+1;
+ return txt.split('\n').map(l=>{const c=l.split('|').map(s=>s.trim()),m=/(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(c[0]);if(!m||c.length<4)return null;
+  const data=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'),dt=new Date(data+'T12:00'),valor=lerValor(c[2]),t=semAc(c[1]);
+  if(isNaN(dt)||iso(dt)!==data||!valor||!/^(recebi|paguei)$/.test(t))return null;
+  return {data,tipo:t==='paguei'?'saida':'entrada',valor,pessoa:c[3]||'',motivo:c[4]||'',forma:FORMAS.find(f=>semAc(f)===semAc(c[5]||''))||'Pix'}})
+  .filter(Boolean).map(x=>{const k=ch(x),ja=tem[k]>0;if(ja)tem[k]--;return {x,ja,usa:!ja}})}
+function desImp(){
+ const n=imp.filter(i=>i.usa),ja=imp.filter(i=>i.ja).length,cheio=$('itx').value.trim();
+ $('ires').textContent=imp.length?n.length+' para adicionar: recebi '+R(soma(n.map(i=>i.x),'entrada'))+', paguei '+R(soma(n.map(i=>i.x),'saida'))+'.'+(ja?' '+ja+(ja>1?' já parecem':' já parece')+' estar no aplicativo.':''):cheio?'Não achei movimentações nesse texto. Copie a lista inteira e cole de novo.':'';
+ $('iok').disabled=!n.length;$('iok').style.opacity=n.length?1:.45}
+function lerColado(){imp=lerLista($('itx').value);
+ $('ili').innerHTML=imp.map((i,k)=>'<label class="li"><input type="checkbox" data-n="'+k+'"'+(i.usa?' checked':'')+'><span>'+E(i.x.pessoa||i.x.motivo||'Sem nome')+'<small>'+E([i.x.data.split('-').reverse().join('/'),i.x.pessoa&&i.x.motivo,i.ja&&'já está no aplicativo'].filter(Boolean).join(' · '))+'</small></span><b class="val '+i.x.tipo+'">'+(i.x.tipo==='saida'?'−':'')+R(i.x.valor)+'</b></label>').join('');desImp()}
+$('itx').oninput=lerColado;
+$('ili').onchange=e=>{const i=imp[e.target.dataset.n];if(i){i.usa=e.target.checked;desImp()}};
+$('mcol').onclick=async()=>{$('dm').close();$('itx').value='';lerColado();$('di').showModal();
+ try{const t=await navigator.clipboard.readText();if($('di').open&&!$('itx').value&&lerLista(t).length){$('itx').value=t;lerColado()}}catch(e){}};
+$('ican').onclick=()=>$('di').close();
+$('iok').onclick=()=>{const novos=imp.filter(i=>i.usa).map((i,k)=>({...i.x,id:id(),criado:Date.now()+k}));if(!novos.length||!grava([...L,...novos]))return;
+ $('di').close();const u=novos.map(x=>x.data).sort().pop();mes=new Date(u.slice(0,4),u.slice(5,7)-1,1);desenha();
+ const ids=novos.map(x=>x.id);avisa(novos.length>1?novos.length+' movimentações adicionadas.':'Movimentação adicionada.',()=>grava(L.filter(x=>!ids.includes(x.id))))};
 
 desenha();pendentes();
 if('serviceWorker' in navigator&&/^http/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
