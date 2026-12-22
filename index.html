@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meus Recebimentos</title>
+<meta name="theme-color" content="#0b4a45">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--topo:#0b4a45;--bg:light-dark(#fff,#0c1716);--sup:light-dark(#eef4f2,#172523);--ink:light-dark(#10211f,#eaf3f1);--fraco:light-dark(#526461,#a0b3af);--linha:light-dark(#d5e0dd,#2a3b38);--ent:light-dark(#08705f,#5fd6bd);--sai:light-dark(#b3361b,#ff9a7f);--mic:#ff6a45}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Roboto,sans-serif;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;min-height:44px;cursor:pointer}
+:focus-visible{outline:3px solid var(--mic);outline-offset:2px}
+.w{max-width:640px;margin:auto;padding-inline:18px}
+header{background:var(--topo);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 0 22px}
+.lin{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header button{color:#fff;min-width:44px;font-size:24px}
+header .menu{font-size:16px;font-weight:600}
+h1{font-size:17px;font-weight:600;margin:0}
+.mes{margin-top:8px;justify-content:flex-start}
+#mes{font-weight:600;min-width:9.5em;text-align:center}
+.tot{font-size:clamp(38px,12vw,54px);font-weight:700;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.sub{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:10px;color:#d2e8e3}
+.sub b{color:#fff;font-variant-numeric:tabular-nums}
+.fil{display:flex;gap:6px;padding-top:16px;overflow-x:auto}
+.fil button{padding:0 15px;border-radius:22px;background:var(--sup);flex:none}
+.fil [aria-pressed=true]{background:var(--topo);color:#fff;font-weight:600}
+input,select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--linha);border-radius:10px;background:var(--bg)}
+#busca{margin-top:12px}
+h2{font-size:15px;color:var(--fraco);font-weight:600;margin:24px 0 4px}
+.it{display:flex;width:100%;gap:12px;text-align:left;padding:12px 0;border-bottom:1px solid var(--linha);align-items:baseline}
+.it span:first-child{flex:1;overflow-wrap:anywhere}
+.it b{display:block;font-weight:600}
+.it small{font-size:14px;color:var(--fraco);display:block}
+.val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.entrada{color:var(--ent)}.saida{color:var(--sai)}
+.vazio{padding:34px 0;color:var(--fraco)}.vazio p{margin:0 0 10px;max-width:34em}.vazio q{color:var(--ink);font-size:18px;quotes:"“" "”"}
+.pend{background:var(--sup);border-radius:14px;padding:14px;margin-top:16px}
+.pend p{margin:0 0 8px}audio{width:100%;margin-bottom:8px}
+.doca{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--linha);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
+.doca .w{display:flex;gap:10px}
+.p{background:var(--mic);color:#2b0b02;font-weight:700;border-radius:16px;padding:0 20px;min-height:60px;flex:1;display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px}
+.s{background:var(--sup);border-radius:16px;padding:0 18px;font-weight:600}
+.per{color:var(--sai);font-weight:600;padding:0 12px}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:94dvh;border-radius:22px 22px 0 0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}
+.d{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.d h3{margin:0;font-size:21px}
+.d textarea{min-height:92px;font-size:18px;margin-top:10px;resize:vertical}
+.ouv{display:flex;align-items:center;gap:12px;margin:10px 0 0;color:var(--fraco)}
+.ouv i{width:16px;height:16px;border-radius:50%;background:var(--mic);flex:none;animation:p 1.1s infinite alternate}
+@keyframes p{to{transform:scale(.55);opacity:.5}}
+@media(prefers-reduced-motion:reduce){.ouv i{animation:none}}
+.c{background:var(--sup);border-radius:16px;padding:14px;margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.c label{font-size:14px;color:var(--fraco)}.c label>*{color:var(--ink);font-size:16px;margin-top:3px}
+.c .t{grid-column:1/-1}.c .valor{font-size:22px;font-weight:700}.c .erro{border:2px solid var(--sai)}
+.ac{display:flex;gap:10px;margin-top:14px;position:sticky;bottom:0;background:var(--bg);padding:8px 0}
+.ac .s{min-height:60px}
+.mn button{display:block;width:100%;text-align:left;border-bottom:1px solid var(--linha);padding:12px 0}
+.mn small{display:block;color:var(--fraco)}
+#av{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;width:max-content;max-width:92vw;z-index:9}
+#av button{font-weight:700;text-decoration:underline}
+</style>
+</head>
+<body>
+<header><div class="w">
+<div class="lin"><h1>Meus Recebimentos</h1><button class="menu" id="bmenu">Menu</button></div>
+<div class="lin mes"><button id="ant" aria-label="Mês anterior">‹</button><span id="mes"></span><button id="prox" aria-label="Próximo mês">›</button></div>
+<div>Recebi no mês</div><div class="tot" id="tent"></div>
+<div class="sub"><span>Paguei <b id="tsai"></b></span><span>Sobrou <b id="tsal"></b></span></div>
+</div></header>
+<main class="w">
+<div class="fil" id="fil"><button data-f="todos">Tudo</button><button data-f="entrada">Recebi</button><button data-f="saida">Paguei</button><button data-f="pessoa">Por pessoa</button></div>
+<input id="busca" type="search" placeholder="Buscar pessoa ou motivo" aria-label="Buscar pessoa ou motivo">
+<div id="pend"></div><div id="lista"></div>
+</main>
+<div class="doca"><div class="w"><button class="p" id="falar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>Falar</button><button class="s" id="escrever">Escrever</button></div></div>
+
+<dialog id="dl"><div class="d">
+<h3 id="tit"></h3>
+<div class="ouv" id="ouv" role="status"><i></i><span id="ouvt"></span></div>
+<textarea id="txt" aria-label="O que você falou" placeholder="Recebi 500 do João referente à instalação, 300 da Maria referente à tomada"></textarea>
+<div id="cards"></div>
+<div class="ac"><button class="s" id="canc">Cancelar</button><button class="p" id="ok"></button></div>
+</div></dialog>
+<dialog id="dm"><div class="d mn"><h3>Menu</h3>
+<button id="mvoz" hidden>Baixar voz para usar sem internet<small>O celular passa a entender a fala sem sinal</small></button>
+<button id="mbk">Guardar cópia de segurança<small id="ubk"></small></button>
+<button id="mre">Restaurar cópia<small>Junta com o que já está no aplicativo</small></button>
+<button id="mcsv">Planilha do mês<small>Abre no Excel ou no Google Planilhas</small></button>
+<button id="mfe">Fechar</button><input type="file" id="arq" accept=".json,application/json" hidden>
+</div></dialog>
+<div id="av" role="status" hidden><span></span><button hidden>Desfazer</button></div>
+<script>
+// Transforma a fala em lançamentos: {tipo, valor, pessoa, motivo, forma, data}
+(function (root) {
+  const NUM = { um:1,uma:1,dois:2,duas:2,'três':3,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900 };
+  const MOEDA = /^(reais|real|conto|contos|pila|pilas)$/;
+  const PREP = /^(de|do|da|dos|das|para|pra|pro|pros|pras|ao|à|a|no|na|com)$/;
+  const ENTRA = /^(recebi|recebemos|recebido|entrou|entraram|ganhei|caiu)$/;
+  const SAI = /^(paguei|pagamos|gastei|gastamos|transferi|enviei|mandei|comprei)$/;
+  const OUTRO = /^(pagou|mandou|transferiu|depositou|enviou|passou|fez)$/;
+  const MOTIVO = /^(referente|referentes|ref|relativo|relativa|sobre|por|pelo|pela|pelos|pelas|motivo)$/;
+  const SERVICO = /^(instalação|serviço|serviços|manutenção|projeto|limpeza|conta|aluguel|parcela|entrada|usina|mão|material|materiais|venda|orçamento|conserto|visita|gasolina|combustível|diesel|almoço|comida|mercado|luz|água|internet|energia|diária|frete|imposto|boleto)$/;
+  const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const SEMANA = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+  function tokens(txt) {
+    txt = txt.replace(/r\$\s*/gi, ' R$ ').replace(/([.,;!?])(?=\s|$)/g, ' $1 ').replace(/\n/g, ' , ');
+    return txt.split(/\s+/).filter(Boolean).map(t => ({ t, l: t.toLowerCase() }));
+  }
+  function digito(s) {
+    if (!/^\d[\d.,]*$/.test(s)) return null;
+    if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) return parseFloat(s.replace(/\./g, '').replace(',', '.'));
+    if (/^\d+([.,]\d{1,2})?$/.test(s)) return parseFloat(s.replace(',', '.'));
+    return null;
+  }
+  // número a partir de T[i]; devolve {v, fim, moeda}
+  function numero(T, i) {
+    const ini = i; let moeda = false;
+    if (T[i] && T[i].l === 'r$') { moeda = true; i++; }
+    let total = 0, limite = Infinity, tem = false, mil = false;
+    while (i < T.length) {
+      let j = i;
+      if (tem && T[j].l === 'e') j++;
+      const w = T[j] && T[j].l; if (w === undefined) break;
+      if (w === 'mil' && !mil && total < 1000 && j === i) { total = (tem ? total : 1) * 1000; tem = mil = true; limite = 1000; i = j + 1; continue; }
+      if (w === 'meio' && mil && j > i && limite === 1000) { total += 500; i = j + 1; break; }
+      const d = digito(w), n = d !== null ? d : NUM[w];
+      if (n === undefined || n >= limite) break;
+      // "500 e 300" ou "20 30" são valores separados
+      if (tem && d !== null && !(mil && limite === 1000)) break;
+      // "mil do João e 300 da Maria" não passa aqui; "mil e 300" sim
+      total += n; tem = true; i = j + 1;
+      limite = d !== null ? (mil ? 1 : 0) : n >= 100 ? 100 : n >= 20 ? 10 : 1;
+    }
+    if (!tem) return null;
+    if (T[i] && MOEDA.test(T[i].l)) {
+      moeda = true; i++;
+      if (T[i] && T[i].l === 'e') {
+        const c = centavos(T, i + 1);
+        if (c) { total += c.v / 100; i = c.fim; }
+      }
+    } else if (T[i] && /^centavos?$/.test(T[i].l)) { total /= 100; moeda = true; i++; }
+    return { v: Math.round(total * 100) / 100, ini, fim: i, moeda };
+  }
+  function centavos(T, i) {
+    let v = 0, k = i;
+    while (k < T.length) {
+      if (T[k].l === 'e' && k > i) { k++; continue; }
+      const d = digito(T[k].l), n = d !== null ? d : NUM[T[k].l];
+      if (n === undefined || n >= 100) break; v += n; k++;
+    }
+    return v > 0 && v < 100 && T[k] && /^centavos?$/.test(T[k].l) ? { v, fim: k + 1 } : null;
+  }
+
+  const verbo = l => ENTRA.test(l) || SAI.test(l) || OUTRO.test(l);
+  const sep = l => /^[.,;!?]$/.test(l);
+
+  function dataDe(T, hoje) {
+    // tira a data dos tokens e devolve iso ou null
+    const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate(), 12);
+    const mot = T.findIndex(x => MOTIVO.test(x.l));
+    for (let i = 0; i < T.length; i++) {
+      const l = T[i].l, rel = { hoje: 0, ontem: 1, anteontem: 2 }[l];
+      if (rel !== undefined) { d.setDate(d.getDate() - rel); T.splice(i, 1); return iso(d); }
+      if (mot >= 0 && i > mot) continue;
+      if (l === 'dia' && T[i + 1]) {
+        const m = /^(\d{1,2})(?:\/(\d{1,2})(?:\/(\d{2,4}))?)?$/.exec(T[i + 1].l) || (NUM[T[i + 1].l] <= 31 ? [0, NUM[T[i + 1].l]] : T[i + 1].l === 'primeiro' ? [0, 1] : null);
+        if (!m || +m[1] < 1 || +m[1] > 31) continue;
+        let fim = i + 2, mes = m[2] ? m[2] - 1 : d.getMonth(), ano = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : d.getFullYear(), dito = !!m[2];
+        if (!dito && T[fim] && T[fim].l === 'de' && T[fim + 1] && MESES.includes(T[fim + 1].l)) { mes = MESES.indexOf(T[fim + 1].l); dito = true; fim += 2; }
+        let r = new Date(ano, mes, +m[1], 12);
+        if (r > d && !m[3]) r = dito ? new Date(ano - 1, mes, +m[1], 12) : new Date(ano, mes - 1, +m[1], 12);
+        if (r.getDate() !== +m[1]) continue;
+        const ini = i > 0 && /^(no|do|em)$/.test(T[i - 1].l) ? i - 1 : i;
+        T.splice(ini, fim - ini); return iso(r);
+      }
+      const s = SEMANA.indexOf(l.replace('-feira', ''));
+      if (s >= 0 && i > 0 && /^(na|no)$/.test(T[i - 1].l)) {
+        d.setDate(d.getDate() - ((d.getDay() - s + 7) % 7 || 7));
+        T.splice(i - 1, T[i + 1] && T[i + 1].l === 'feira' ? 3 : 2); return iso(d);
+      }
+    }
+    return null;
+  }
+  function formaDe(T) {
+    const F = [[/^pix$/, 'Pix'], [/^dinheiro$/, 'Dinheiro'], [/^cartão$/, 'Cartão'], [/^boleto$/, 'Boleto'], [/^(transferência|ted)$/, 'Transferência']];
+    for (let i = 0; i < T.length; i++) for (const [r, nome] of F) if (r.test(T[i].l)) {
+      const antes = i > 0 && /^(no|em|via|por|de|pelo|um|o|uma|a)$/.test(T[i - 1].l);
+      const segue = T[i + 1] && !sep(T[i + 1].l) && !PREP.test(T[i + 1].l) && !MOTIVO.test(T[i + 1].l) && digito(T[i + 1].l) === null && T[i + 1].l !== 'r$';
+      if (segue && nome !== 'Pix') continue;
+      const ini = antes ? i - 1 : i;
+      let n = i - ini + 1;
+      // "um pix de 500": tira também o "de"
+      if (T[i + 1] && T[i + 1].l === 'de' && numero(T, i + 2)) n++;
+      T.splice(ini, n); return nome;
+    }
+    return 'Pix';
+  }
+
+  const ART = /^(o|a|os|as|à|ao|aos|às|de|do|da|dos|das|um|uma|que|foi|é|e|:|-)$/;
+  function junta(T, corta) {
+    T = T.filter(x => !sep(x.l));
+    if (corta) while (T.length && ART.test(T[0].l)) T = T.slice(1);
+    while (T.length && (ART.test(T[T.length - 1].l) || /^(mais|também|depois|aí|para|pra|me)$/.test(T[T.length - 1].l))) T = T.slice(0, -1);
+    return T.map(x => x.t).join(' ');
+  }
+  const nome = s => s.split(' ').map(p => /^(de|do|da|dos|das|e)$/i.test(p) ? p.toLowerCase() : p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+  const frase = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+
+  function interpretar(texto, hoje) {
+    hoje = hoje || new Date();
+    const T = tokens(texto || ''), segs = [];
+    let atual = { T: [], valor: null, verbo: false, pos: -1 };
+    const fecha = () => { if (atual.T.length) segs.push(atual); atual = { T: [], valor: null, verbo: false, pos: -1 }; };
+    for (let i = 0; i < T.length; i++) {
+      const l = T[i].l, ant = i ? T[i - 1].l : ',';
+      if (verbo(l) && atual.valor !== null) {
+        let puxa = [];
+        if (OUTRO.test(l)) { // "..., a Maria me pagou 300": o nome vem antes do verbo
+          let k = atual.T.length - 1;
+          while (k > atual.pos && atual.T.length - k <= 6 && !sep(atual.T[k].l) && atual.T[k].l !== 'e') k--;
+          puxa = atual.T.splice(k + 1);
+        } else if (/^(hoje|ontem|anteontem)$/.test(ant)) puxa = atual.T.splice(-1);
+        fecha(); atual.T = puxa;
+      }
+      if (verbo(l)) atual.verbo = true;
+      if (/^dia$/.test(ant) || (/^(dia|parcela|número|nº)$/.test(ant))) { atual.T.push(T[i]); continue; }
+      const n = numero(T, i);
+      if (n) {
+        const dep = T[n.fim] ? T[n.fim].l : ',';
+        const borda = sep(ant) || /^(e|mais|também|depois|aí|outro|outros)$/.test(ant) || verbo(ant);
+        const artigo = /^(um|uma)$/.test(l) && n.fim === i + 1;
+        const primeiro = atual.valor === null && !artigo && (n.moeda || borda || /^(de|pix|valor|me|r\$)$/.test(ant) || sep(dep));
+        // sem pausa nem "e": "...tomada 300 da Maria"
+        const solto = !PREP.test(ant) && !MOTIVO.test(ant) && (n.moeda || (/^(do|da)$/.test(dep) && T[n.fim + 1] && /^\p{Lu}/u.test(T[n.fim + 1].t)));
+        const novo = atual.valor !== null && !artigo && ((borda && (n.moeda || PREP.test(dep))) || solto);
+        if (novo) fecha();
+        if (primeiro || novo) { atual.valor = n.v; atual.pos = atual.T.length; atual.T.push({ t: '', l: '#valor' }); i = n.fim - 1; continue; }
+      }
+      atual.T.push(T[i]);
+    }
+    fecha();
+    let tipo = 'entrada', data = iso(hoje); const out = [];
+    for (const s of segs) {
+      let t = s.T; if (s.valor === null) { if (out.length) { const e = junta(t); if (e) out[out.length - 1].motivo = [out[out.length - 1].motivo, e].filter(Boolean).join(' '); } continue; }
+      const dt = dataDe(t, hoje); if (dt) data = dt; else if (s.verbo) data = iso(hoje);
+      const forma = formaDe(t);
+      const v = t.findIndex(x => verbo(x.l));
+      let pessoa = '', motivo = '';
+      if (v >= 0) {
+        const l = t[v].l; tipo = SAI.test(l) ? 'saida' : 'entrada';
+        if (OUTRO.test(l)) { pessoa = junta(t.slice(0, v).filter(x => x.l !== 'me' && x.l !== '#valor'), true); }
+        t = t.slice(v + 1);
+      }
+      const m = t.findIndex((x, i) => MOTIVO.test(x.l));
+      if (m >= 0) { motivo = junta(t.slice(m + 1).filter(x => x.l !== '#valor'), true); t = t.slice(0, m); }
+      const p = t.findIndex(x => x.l === '#valor');
+      const antes = p >= 0 ? t.slice(0, p) : t, depois = p >= 0 ? t.slice(p + 1) : [];
+      for (const parte of [depois, antes]) {
+        // corta na vírgula: o que vem depois dela é observação
+        const c = parte.findIndex((x, i) => i > 0 && sep(x.l));
+        const cab = (c >= 0 ? parte.slice(0, c) : parte).filter(x => !/^(me|valor|mais|também|depois|aí|outro)$/.test(x.l));
+        const resto = c >= 0 ? junta(parte.slice(c), true) : '';
+        const k = cab.findIndex(x => !ART.test(x.l) && !PREP.test(x.l) && !sep(x.l));
+        if (k >= 0) {
+          const prep = k ? cab[0].l : '';
+          const ehServico = SERVICO.test(cab[k].l) || (tipo === 'saida' && prep === 'de' && k === 1 && cab[k].t === cab[k].l);
+          if (ehServico || pessoa) {
+            const txt = cab.slice(k);
+            if (!motivo) motivo = junta(txt);
+            if (!pessoa) { // "da instalação do João"
+              for (let q = txt.length - 2; q > 0; q--) if (/^(do|da|para|pro|pra)$/.test(txt[q].l) && /^\p{Lu}/u.test(txt[q + 1].t)) { pessoa = junta(txt.slice(q + 1), true); if (motivo === junta(txt)) motivo = junta(txt.slice(0, q)); break; }
+            }
+          } else {
+            // "do João para o serviço X" / "do João da instalação"
+            let q = cab.findIndex((x, i) => i > k && SERVICO.test(x.l));
+            if (q > 0) { if (!motivo) motivo = junta(cab.slice(q)); while (q > k && (PREP.test(cab[q - 1].l) || ART.test(cab[q - 1].l))) q--; }
+            pessoa = junta(q > k ? cab.slice(k, q) : cab.slice(k));
+          }
+        }
+        if (resto) motivo = motivo ? motivo + ', ' + resto : resto;
+      }
+      out.push({ tipo, valor: s.valor, pessoa: nome(pessoa), motivo: frase(motivo), forma, data });
+    }
+    return out;
+  }
+  root.interpretar = interpretar;
+  if (typeof module !== 'undefined') module.exports = { interpretar };
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),R=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const semAc=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const CH='recebimentos.v1',FORMAS=['Pix','Dinheiro','Cartão','Boleto','Transferência'];
+let L=[],filtro='todos',mes=new Date(new Date().getFullYear(),new Date().getMonth(),1),cards=[],editando=null,audioId=null;
+try{L=JSON.parse(localStorage.getItem(CH))||[]}catch(e){}
+navigator.storage?.persist?.().catch(()=>{});
+function grava(nova){try{localStorage.setItem(CH,JSON.stringify(nova));L=nova;desenha();return true}catch(e){avisa('Não consegui salvar: o celular está sem espaço.');return false}}
+let tav;function avisa(t,desf){const a=$('av'),b=a.lastElementChild;a.firstElementChild.textContent=t;b.hidden=!desf;b.onclick=()=>{a.hidden=true;desf()};a.hidden=false;(document.querySelector('dialog[open]')||document.body).append(a);clearTimeout(tav);tav=setTimeout(()=>a.hidden=true,desf?8000:5000)}
+const lerValor=s=>{s=String(s).replace(/[R$\s]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return /^\d+(\.\d+)?$/.test(s)?Math.round(s*100)/100:0};
+
+/* lista */
+const doMes=()=>{const m=iso(mes).slice(0,7);return L.filter(x=>x.data.slice(0,7)===m)};
+const soma=(a,t)=>a.filter(x=>x.tipo===t).reduce((s,x)=>s+Math.round(x.valor*100),0)/100;
+function desenha(){
+ const M=doMes(),e=soma(M,'entrada'),s=soma(M,'saida');
+ const nm=mes.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});$('mes').textContent=nm[0].toUpperCase()+nm.slice(1);
+ $('tent').textContent=R(e);$('tsai').textContent=R(s);$('tsal').textContent=R(Math.round((e-s)*100)/100);
+ for(const b of $('fil').children)b.setAttribute('aria-pressed',b.dataset.f===filtro);
+ const q=semAc($('busca').value.trim());
+ let A=(q?L:M).filter(x=>(!q||semAc(x.pessoa+' '+x.motivo).includes(q))&&(filtro==='todos'||filtro==='pessoa'||x.tipo===filtro)).sort((a,b)=>b.data.localeCompare(a.data)||b.criado-a.criado);
+ let h='';
+ if(q&&A.length)h+=`<h2>Em todos os meses: recebi ${R(soma(A,'entrada'))}, paguei ${R(soma(A,'saida'))}</h2>`;
+ if(!A.length)h=q?'<div class="vazio"><p>Nada encontrado.</p></div>':L.length?'<div class="vazio"><p>Nada marcado neste mês.</p></div>':'<div class="vazio"><p>Toque em Falar e diga, por exemplo:</p><p><q>Recebi 500 do João referente à instalação, 300 da Maria referente à tomada</q></p><p>Pode falar vários de uma vez. Para marcar o que você pagou, comece com “paguei”.</p></div>';
+ else if(filtro==='pessoa'){const P={};for(const x of A){const k=semAc(x.pessoa||'');(P[k]??={n:x.pessoa||'Sem nome',e:[]}).e.push(x)}
+  h+=Object.values(P).map(p=>({...p,r:soma(p.e,'entrada'),g:soma(p.e,'saida')})).sort((a,b)=>b.r+b.g-a.r-a.g).map(p=>`<button class="it" data-p="${E(p.n)}"><span><b>${E(p.n)}</b><small>${p.e.length} ${p.e.length>1?'lançamentos':'lançamento'}</small></span><span>${p.r?`<span class="val entrada">${R(p.r)}</span>`:''}${p.r&&p.g?'<br>':''}${p.g?`<span class="val saida">−${R(p.g)}</span>`:''}</span></button>`).join('')}
+ else{let d='';for(const x of A){if(x.data!==d){d=x.data;const o=new Date(d+'T12:00');h+=`<h2>${d===iso(new Date())?'Hoje':o.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',...(q?{year:'numeric'}:{})})}</h2>`}
+  h+=`<button class="it" data-id="${E(x.id)}"><span><b>${E(x.pessoa||x.motivo||'Sem nome')}</b><small>${E([x.pessoa&&x.motivo,x.forma].filter(Boolean).join(' · '))}</small></span><span class="val ${x.tipo==='saida'?'saida':'entrada'}">${x.tipo==='saida'?'−':''}${R(x.valor)}</span></button>`}}
+ $('lista').innerHTML=h}
+$('lista').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p){if(b.dataset.p==='Sem nome')return;filtro='todos';$('busca').value=b.dataset.p;desenha();return}const x=L.find(y=>y.id===b.dataset.id);if(x)abre('editar',x)};
+$('fil').onclick=e=>{const f=e.target.dataset.f;if(f){filtro=f;desenha()}};
+$('busca').oninput=desenha;
+$('ant').onclick=()=>{mes.setMonth(mes.getMonth()-1);desenha()};$('prox').onclick=()=>{mes.setMonth(mes.getMonth()+1);desenha()};
+
+/* conferência */
+function desCards(){
+ $('cards').innerHTML=cards.map((c,i)=>`<div class="c" data-i="${i}">
+ <label>Valor<input class="valor" data-k="valor" inputmode="decimal" value="${c.valor?c.valor.toLocaleString('pt-BR',{minimumFractionDigits:2}):''}"></label>
+ <label>Tipo<select data-k="tipo"><option value="entrada">Recebi</option><option value="saida"${c.tipo==='saida'?' selected':''}>Paguei</option></select></label>
+ <label class="t">Pessoa<input data-k="pessoa" value="${E(c.pessoa)}"></label>
+ <label class="t">Referente a<input data-k="motivo" value="${E(c.motivo)}"></label>
+ <label>Forma<select data-k="forma">${FORMAS.map(f=>`<option${f===c.forma?' selected':''}>${f}</option>`).join('')}</select></label>
+ <label>Data<input type="date" data-k="data" value="${E(c.data)}"></label>
+ <button class="per t" data-x="${i}">${editando?'Apagar este lançamento':'Tirar este'}</button></div>`).join('');botao()}
+function botao(){const g=gravando||ouvindo;$('ok').textContent=g?'Pronto':editando?'Salvar':cards.length>1?`Salvar os ${cards.length}`:cards.length?'Salvar':'Preencher à mão'}
+$('cards').oninput=e=>{const k=e.target.dataset.k,c=cards[e.target.closest('.c')?.dataset.i];if(!k||!c)return;c[k]=k==='valor'?lerValor(e.target.value):e.target.value;e.target.classList.remove('erro')};
+$('cards').onclick=e=>{const i=e.target.dataset.x;if(i===undefined)return;if(editando){const v=L,a=editando;if(grava(L.filter(x=>x.id!==a.id))){fecha();avisa('Lançamento apagado.',()=>grava([...L,a]))}}else{cards.splice(i,1);desCards()}};
+function lerTexto(){cards=interpretar($('txt').value);desCards()}
+$('txt').oninput=()=>{if(!ouvindo)lerTexto()};
+function abre(modo,x){
+ editando=modo==='editar'?x:null;cards=editando?[{...x}]:[];
+ $('tit').textContent=editando?'Editar':modo==='audio'?'O que diz o áudio?':'O que aconteceu?';
+ $('txt').hidden=!!editando;$('txt').value='';$('ouv').hidden=true;desCards();$('dl').showModal();if(modo!=='falar'&&!editando)$('txt').focus()}
+function fecha(){paraVoz();audioId=null;if($('dl').open)$('dl').close()}
+$('canc').onclick=()=>{descarta=true;fecha()};$('dl').oncancel=e=>{e.preventDefault();$('canc').onclick()};
+$('ok').onclick=()=>{
+ if(gravando){gravando.stop();return}
+ if(ouvindo){paraVoz();return}
+ if(!cards.length){cards=[{tipo:'entrada',valor:0,pessoa:'',motivo:'',forma:'Pix',data:iso(new Date())}];desCards();$('cards').querySelector('input').focus();return}
+ let ruim=null;cards.forEach((c,i)=>{const q=k=>$('cards').children[i].querySelector(`[data-k=${k}]`);if(!(c.valor>0)){q('valor').classList.add('erro');ruim??=q('valor')}if(!/^\d{4}-\d\d-\d\d$/.test(c.data)){q('data').classList.add('erro');ruim??=q('data')}});
+ if(ruim){ruim.focus();avisa('Confira o valor e a data marcados em vermelho.');return}
+ const limpa=c=>({...c,pessoa:c.pessoa.trim(),motivo:c.motivo.trim()}),n=cards.length,ed=editando,aud=audioId;
+ const novos=cards.map((c,i)=>({...limpa(c),id:id(),criado:Date.now()+i}));
+ if(!grava(ed?L.map(x=>x.id===ed.id?limpa(cards[0]):x):[...L,...novos]))return;
+ const d=cards[0].data;fecha();if(!ed&&d.slice(0,7)!==iso(mes).slice(0,7)){mes=new Date(d.slice(0,4),d.slice(5,7)-1,1);desenha()}
+ if(aud)apagaAudio(aud);
+ const ids=novos.map(x=>x.id);avisa(ed?'Alterado.':n>1?`${n} lançamentos salvos.`:'Salvo.',ed?null:()=>grava(L.filter(x=>!ids.includes(x.id))))};
+
+/* voz */
+const SR=self.SpeechRecognition||self.webkitSpeechRecognition;
+let ouvindo=null,gravando=null,descarta=false,vozLocal=false,sessao=0;
+const vozOpt={langs:['pt-BR'],processLocally:true};
+// só mexe na voz local quando a pessoa pede: em alguns navegadores essa função derruba a página
+const VL='recebimentos.vozlocal';try{vozLocal=localStorage.getItem(VL)==='1'}catch(e){}
+$('mvoz').hidden=!SR?.install||vozLocal;
+$('mvoz').onclick=async()=>{avisa('Baixando a voz…');try{vozLocal=await SR.install(vozOpt)}catch(e){vozLocal=false}
+ if(vozLocal)try{localStorage.setItem(VL,'1')}catch(e){}
+ $('mvoz').hidden=vozLocal;avisa(vozLocal?'Pronto. Já dá para falar sem internet.':'Este celular não oferece essa opção.')};
+function estado(t){$('ouv').hidden=!t;$('ouvt').textContent=t||'';botao()}
+function paraVoz(){const o=ouvindo;ouvindo=null;if(o){try{o.stop()}catch(e){}estado('');lerTexto()}if(gravando&&gravando.state!=='inactive')gravando.stop()}
+$('falar').onclick=()=>{descarta=false;abre('falar');if(SR&&(navigator.onLine||vozLocal))ouvir();else gravar()};
+$('escrever').onclick=()=>abre('escrever');
+function ouvir(){
+ const eu=++sessao;let base='',vazias=0;
+ const liga=()=>{const r=new SR();r.lang='pt-BR';r.interimResults=true;r.continuous=false;if(vozLocal&&!navigator.onLine)r.processLocally=true;
+  let parte='';ouvindo=r;
+  r.onresult=e=>{if(eu!==sessao||!$('dl').open)return;parte=[...e.results].map(x=>x[0].transcript).join(' ').trim();$('txt').value=(base+' '+parte).trim();if(ouvindo!==r)lerTexto()};
+  r.onerror=e=>{if(ouvindo!==r)return;
+   if(/network|service-not-allowed|language/.test(e.error)&&!base&&!parte){ouvindo=null;gravar()}
+   else if(e.error==='not-allowed'){ouvindo=null;estado('');avisa('O microfone está bloqueado. Libere nas permissões do site ou escreva aqui.')}
+   else if(e.error!=='no-speech'){paraVoz()}};
+  r.onend=()=>{if(ouvindo!==r)return;base=(base+' '+parte).trim();vazias=parte?0:vazias+1;
+   // continua ouvindo depois de uma pausa; para após dois silêncios
+   if(vazias>=2||!$('dl').open)paraVoz();else setTimeout(()=>{if(ouvindo===r)liga()},150)};
+  try{r.start();estado('Pode falar. Toque em Pronto quando terminar.')}catch(e){ouvindo=null;gravar()}};
+ liga()}
+
+/* sem reconhecimento: guarda o áudio */
+let bd;const banco=()=>bd??=new Promise((ok,er)=>{const q=indexedDB.open('recebimentos',1);q.onupgradeneeded=()=>q.result.createObjectStore('audios',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>er(q.error)});
+const op=async(m,f)=>{const b=await banco();return new Promise((ok,er)=>{const t=b.transaction('audios',m),q=f(t.objectStore('audios'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>er(t.error)})};
+async function gravar(){
+ if(!navigator.mediaDevices?.getUserMedia||!self.MediaRecorder){estado('');avisa('Não consigo ouvir por aqui. Use o microfone do teclado ou escreva.');$('txt').focus();return}
+ let s;try{s=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){estado('');avisa('O microfone está bloqueado. Libere nas permissões do site ou escreva aqui.');return}
+ if(!$('dl').open||editando){s.getTracks().forEach(t=>t.stop());return}
+ const p=[],g=new MediaRecorder(s);gravando=g;$('txt').hidden=true;estado('Sem transcrição agora. Gravando o áudio para você preencher depois.');
+ g.ondataavailable=e=>e.data.size&&p.push(e.data);
+ g.onstop=async()=>{s.getTracks().forEach(t=>t.stop());gravando=null;const d=descarta;fecha();if(d)return;
+  try{await op('readwrite',o=>o.put({id:id(),quando:Date.now(),blob:new Blob(p,{type:g.mimeType})}));await pendentes();avisa('Áudio guardado.')}catch(e){avisa('Não consegui guardar o áudio.')}};
+ g.start(1000)}
+let urls=[];
+async function pendentes(){let a=[];try{a=await op('readonly',o=>o.getAll())}catch(e){}
+ urls.forEach(URL.revokeObjectURL);urls=a.map(x=>URL.createObjectURL(x.blob));
+ $('pend').innerHTML=a.map((x,i)=>`<div class="pend"><p><b>Áudio para preencher</b>, ${new Date(x.quando).toLocaleString('pt-BR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p><audio controls src="${urls[i]}"></audio><button class="s" data-pr="${x.id}">Preencher</button><button class="per" data-ap="${x.id}">Apagar</button></div>`).join('')}
+async function apagaAudio(k,volta){try{const a=await op('readonly',o=>o.get(k));await op('readwrite',o=>o.delete(k));await pendentes();if(volta)avisa('Áudio apagado.',async()=>{await op('readwrite',o=>o.put(a));pendentes()})}catch(e){avisa('Não consegui apagar o áudio.')}}
+$('pend').onclick=e=>{const {pr,ap}=e.target.dataset;if(pr){abre('audio');audioId=pr}if(ap)apagaAudio(ap,true)};
+
+/* menu */
+const UB='recebimentos.backup';
+$('bmenu').onclick=()=>{let u;try{u=localStorage.getItem(UB)}catch(e){}$('ubk').textContent=u?'Última: '+new Date(+u).toLocaleDateString('pt-BR'):'Você ainda não guardou nenhuma';$('dm').showModal()};
+$('mfe').onclick=()=>$('dm').close();
+async function entrega(nome,tipo,txt){const f=new File([txt],nome,{type:tipo});
+ if(/Android|iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);return true}
+$('mbk').onclick=async()=>{if(await entrega(`recebimentos-${iso(new Date())}.json`,'application/json',JSON.stringify({app:'recebimentos',lancamentos:L}))){try{localStorage.setItem(UB,Date.now())}catch(e){}$('dm').close();avisa('Cópia pronta.')}};
+$('mcsv').onclick=async()=>{const c=s=>{s=String(s);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+ const l=[['Data','Tipo','Valor','Pessoa','Referente a','Forma'],...doMes().sort((a,b)=>a.data.localeCompare(b.data)).map(x=>[x.data.split('-').reverse().join('/'),x.tipo==='saida'?'Paguei':'Recebi',x.valor.toFixed(2).replace('.',','),x.pessoa,x.motivo,x.forma])];
+ if(await entrega(`recebimentos-${iso(mes).slice(0,7)}.csv`,'text/csv','\ufeff'+l.map(r=>r.map(c).join(';')).join('\r\n')))$('dm').close()};
+$('mre').onclick=()=>$('arq').click();
+$('arq').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text()),t=new Set(L.map(x=>x.id));if(!Array.isArray(j.lancamentos))throw 0;
+ const n=j.lancamentos.filter(x=>x&&x.id&&!t.has(x.id)&&x.valor>0&&/^\d{4}-\d\d-\d\d$/.test(x.data)).map(x=>({id:String(x.id),criado:+x.criado||0,tipo:x.tipo==='saida'?'saida':'entrada',valor:+x.valor,pessoa:String(x.pessoa||''),motivo:String(x.motivo||''),forma:String(x.forma||'Pix'),data:x.data}));
+ if(grava([...L,...n])){$('dm').close();avisa(n.length?`${n.length} lançamentos restaurados.`:'Tudo dessa cópia já estava aqui.')}}catch(_){avisa('Esse arquivo não é uma cópia deste aplicativo.')}};
+
+desenha();pendentes();
+if('serviceWorker' in navigator&&/^http/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
