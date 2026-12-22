@@ -84,7 +84,7 @@ dialog::backdrop{background:#0009}
 <div class="lin"><h1>Meus Recebimentos</h1><button class="menu" id="bmenu">Menu</button></div>
 <div class="lin mes"><button id="ant" aria-label="Mês anterior">‹</button><span id="mes"></span><button id="prox" aria-label="Próximo mês">›</button></div>
 <div>Recebi no mês</div><div class="tot" id="tent"></div>
-<div class="sub"><span>Paguei <b id="tsai"></b></span><span>Sobrou <b id="tsal"></b></span></div>
+<div class="sub"><span>Paguei <b id="tsai"></b></span><span>Resultado do mês <b id="tsal"></b></span><span id="tct" hidden>Nas contas <b id="tcta"></b></span></div>
 </div></header>
 <main class="w">
 <div class="fil" id="fil"><button data-f="todos">Tudo</button><button data-f="painel">Painel</button><button data-f="entrada">Recebi</button><button data-f="saida">Paguei</button><button data-f="pessoa">Por pessoa</button></div>
@@ -337,7 +337,7 @@ const soma=(a,t)=>a.filter(x=>x.tipo===t).reduce((s,x)=>s+Math.round(x.valor*100
 function desenha(){
  const M=doMes(),e=soma(M,'entrada'),s=soma(M,'saida');
  const nm=mes.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});$('mes').textContent=nm[0].toUpperCase()+nm.slice(1);
- $('tent').textContent=R(e);$('tsai').textContent=R(s);$('tsal').textContent=R(Math.round((e-s)*100)/100);
+ $('tent').textContent=R(e);$('tsai').textContent=R(s);$('tsal').textContent=R(Math.round((e-s)*100)/100);mostraConta();
  for(const b of $('fil').children)b.setAttribute('aria-pressed',b.dataset.f===filtro);
  const pn=filtro==='painel';$('painel').hidden=!pn;$('lista').hidden=$('pend').hidden=$('busca').hidden=pn;if(pn){painel();return}
  const q=semAc($('busca').value.trim());
@@ -490,19 +490,24 @@ function classifica(){const loja=new Set(L.filter(x=>x.forma==='Cartão'&&x.pess
   const nome=x.pessoa&&!/^(cartao|tarifa)$/.test(a)?x.pessoa:x.motivo||x.pessoa||'Sem nome',k=semAc(nome);return {...x,nome,k,cat:CATS[CAT[k]]?CAT[k]:a,cred:credito(x)}})}
 const tot=a=>a.reduce((s,x)=>s+Math.round(x.valor*100),0)/100;
 function junto(a,f){const m={};for(const x of a)(m[f(x)]??=[]).push(x);return Object.entries(m).map(([k,e])=>({k,e,t:tot(e)})).sort((a,b)=>b.t-a.t)}
+// saldo informado, mais o que foi marcado depois dele
+const depois=(x,em,ts)=>x.data>em||x.data===em&&x.criado>(ts??Infinity);
+function saldoHoje(){if(PLANO.saldo==null)return null;return Math.round(L.filter(x=>x.data<=iso(new Date())&&!credito(x)&&depois(x,PLANO.em,PLANO.ts)).reduce((s,x)=>s+(x.tipo==='saida'?-1:1)*x.valor,PLANO.saldo)*100)/100}
+function mostraConta(){const s=saldoHoje();$('tct').hidden=s==null;if(s!=null)$('tcta').textContent=R(s)}
 function reserva(S){
  const hoje=iso(new Date()),ini=L.reduce((m,x)=>x.data<m?x.data:m,hoje),dias=Math.max(30,Math.round((new Date(hoje+'T12:00')-new Date(ini+'T12:00'))/864e5)+1);
  const P=S.filter(x=>x.data<=hoje),fixos=[],usados=new Set();
- for(const g of junto(P.filter(x=>/^(casa|saude|assina|tarifa|cartao)$/.test(x.cat)),x=>x.k)){const ms=new Set(g.e.map(x=>x.data.slice(0,7))).size;if(ms>1||g.e[0].cat==='cartao'){fixos.push({nome:g.e[0].nome,v:g.t/ms});usados.add(g.k)}}
+ for(const g of junto(P.filter(x=>/^(casa|saude|assina|tarifa|cartao)$/.test(x.cat)),x=>x.k)){const ms=new Set(g.e.map(x=>x.data.slice(0,7))).size;if(ms>1||g.e[0].cat==='cartao'){fixos.push({nome:g.e[0].nome,v:g.t/ms,cartao:g.e[0].cat==='cartao'});usados.add(g.k)}}
+ if(PLANO.fatura!=null&&!P.some(x=>x.cat==='cartao'&&!x.cred&&depois(x,PLANO.fem,PLANO.fts))){for(let i=fixos.length;i--;)if(fixos[i].cartao)fixos.splice(i,1);fixos.unshift({nome:'Fatura aberta do cartão',v:PLANO.fatura+tot(P.filter(x=>x.cred&&depois(x,PLANO.fem,PLANO.fts)))})}
  const d=P.filter(x=>!x.cred&&!usados.has(x.k)&&(/^(mercado|comida|comercio|combustivel|lazer|online|saude|assina|tarifa|casa)$/.test(x.cat)||/^(pix|outros|familia)$/.test(x.cat)&&x.valor<=150));
  const f=fixos.reduce((s,x)=>s+x.v,0),dia=tot(d)/dias*30,m=hoje.slice(0,7),doM=x=>x.data.slice(0,7)===m;
  const sobra=soma(L.filter(doM),'entrada')-tot(S.filter(x=>doM(x)&&!x.cred));
- const base=PLANO.saldo??sobra,livre=base-f-dia-(PLANO.lazer??300)-(PLANO.devo??0);
+ const base=saldoHoje()??sobra,livre=base-f-dia-(PLANO.lazer??300)-(PLANO.devo??0);
  return {fixos,f,dia,base,livre,guardar:livre>0?Math.floor(livre/2/10)*10:0}}
 function caixa(S){const r=reserva(S),li=(a,b,v)=>'<div class="cta"><span>'+a+(b?'<small>'+b+'</small>':'')+'</span><b class="val">'+v+'</b></div>';
  const quando=PLANO.em?' em '+PLANO.em.split('-').reverse().slice(0,2).join('/'):'';
  $('gres').innerHTML=r.guardar>0?'<div>Dá para guardar até</div><strong>'+R(r.guardar)+'</strong><div>e ainda deixar '+R(r.base-r.guardar)+' na conta</div>':'<strong>Segure por agora</strong><div>'+(r.livre<0?'Faltam '+R(-r.livre)+' para cobrir as contas e os gastos dos próximos 30 dias.':'O que sobra é pouco. Deixe na conta como folga.')+'</div>';
- $('gcta').innerHTML=li(PLANO.saldo!=null?'Dinheiro nas contas':'Sobra deste mês',PLANO.saldo!=null?'Você informou'+quando:'Preencha o saldo acima para ficar mais certo',R(r.base))+li('Contas dos próximos 30 dias',E(r.fixos.map(x=>x.nome).join(', '))||'Aparecem quando houver dois meses marcados','−'+R(r.f))+li('Gastos do dia a dia','Sua média para 30 dias','−'+R(r.dia))+li('Para gastar com outras coisas','Você escolhe o valor','−'+R(PLANO.lazer??300))+(PLANO.devo?li('O que ainda vai pagar','','−'+R(PLANO.devo)):'')+li('<b>Livre</b>','Metade para guardar, metade de folga, porque sua renda muda de mês para mês',R(r.livre))}
+ $('gcta').innerHTML=li(PLANO.saldo!=null?'Dinheiro nas contas':'Sobra deste mês',PLANO.saldo!=null?'Você informou'+quando+'. O que marcar depois já entra na conta':'Preencha o saldo acima para ficar mais certo',R(r.base))+li('Contas dos próximos 30 dias',E(r.fixos.map(x=>x.nome).join(', '))||'Aparecem quando houver dois meses marcados','−'+R(r.f))+li('Gastos do dia a dia','Sua média para 30 dias','−'+R(r.dia))+li('Para gastar com outras coisas','Você escolhe o valor','−'+R(PLANO.lazer??300))+(PLANO.devo?li('O que ainda vai pagar','','−'+R(PLANO.devo)):'')+li('<b>Livre</b>','Metade para guardar, metade de folga, porque sua renda muda de mês para mês',R(r.livre))}
 function dicas(D,todas,rec){const o=[],t=tot(D),c=k=>D.filter(x=>x.cat===k),add=(v,a,b)=>o.push({v,a,b}),pc=v=>Math.round(v/t*100)+'%';if(!t)return o;
  const cart=tot(c('cartao')),px=c('pix').filter(x=>x.valor>150),dd=[...c('comercio'),...c('comida'),...c('mercado'),...c('online')],tf=tot(c('tarifa')),as=tot(c('assina')),mi=dd.filter(x=>x.valor<=30);
  if(t>rec)add(1e9,'Saiu '+R(t-rec)+' a mais do que entrou','A diferença veio do saldo que você já tinha ou de reserva. Antes de guardar, o primeiro objetivo é fechar o mês no zero a zero.');
@@ -517,7 +522,7 @@ function dicas(D,todas,rec){const o=[],t=tot(D),c=k=>D.filter(x=>x.cat===k),add=
 function painel(){
  const S=classifica(),m=iso(mes).slice(0,7),D=S.filter(x=>x.data.slice(0,7)===m&&!x.cred),t=tot(D),rec=soma(doMes(),'entrada'),mx=Math.max(rec,t,1),g=junto(D,x=>x.cat),val=v=>v==null?'':v.toLocaleString('pt-BR',{minimumFractionDigits:2});
  if(!L.length){$('painel').innerHTML='<div class="vazio"><p>Marque seus recebimentos e pagamentos para ver a análise.</p></div>';return}
- $('painel').innerHTML='<div class="gd"><div id="gres"></div><label>Quanto tem nas contas hoje<input id="psaldo" inputmode="decimal" placeholder="Some todos os bancos, sem os cofrinhos" value="'+val(PLANO.saldo)+'"></label><label>Quero deixar para gastar com outras coisas<input id="plazer" inputmode="decimal" value="'+val(PLANO.lazer??300)+'"></label><label>Ainda vou pagar (material, equipe, dívidas)<input id="pdevo" inputmode="decimal" placeholder="0,00" value="'+val(PLANO.devo)+'"></label></div>'
+ $('painel').innerHTML='<div class="gd"><div id="gres"></div><label>Quanto tem nas contas hoje<input id="psaldo" inputmode="decimal" placeholder="Some todos os bancos, sem os cofrinhos" value="'+val(saldoHoje())+'"></label><label>Fatura aberta do cartão<input id="pfat" inputmode="decimal" placeholder="Veja no aplicativo do cartão" value="'+val(PLANO.fatura)+'"></label><label>Quero deixar para gastar com outras coisas<input id="plazer" inputmode="decimal" value="'+val(PLANO.lazer??300)+'"></label><label>Ainda vou pagar (material, equipe, dívidas)<input id="pdevo" inputmode="decimal" placeholder="0,00" value="'+val(PLANO.devo)+'"></label></div>'
  +'<h2>Como cheguei nesse valor</h2><div id="gcta"></div>'
  +'<h2>Entrou e saiu em '+E($('mes').textContent.toLowerCase())+'</h2><div class="ct"><div class="l"><span>Entrou</span><b class="val">'+R(rec)+'</b></div><div class="br"><i class="r" style="width:'+rec/mx*100+'%"></i></div></div><div class="ct"><div class="l"><span>Saiu da conta</span><b class="val">'+R(t)+'</b></div><div class="br"><i style="width:'+t/mx*100+'%"></i></div></div>'
  +'<h2>Onde você mais gastou</h2><p>Toque para ver os nomes e corrigir a categoria.</p>'+(g.length?g.map(c=>'<details class="ct" data-c="'+c.k+'"'+(abertas.has(c.k)?' open':'')+'><summary><div class="l"><span>'+CATS[c.k]+'<small>'+Math.round(c.t/t*100)+'% do que saiu</small></span><b class="val">'+R(c.t)+'</b></div><div class="br"><i style="width:'+c.t/g[0].t*100+'%"></i></div></summary>'
@@ -526,7 +531,7 @@ function painel(){
  caixa(S)}
 $('painel').addEventListener('toggle',e=>{const c=e.target.dataset.c;if(c)abertas[e.target.open?'add':'delete'](c)},true);
 $('painel').onchange=e=>{const k=e.target.dataset.k;if(k!==undefined){CAT[k]=e.target.value;guarda('categorias',CAT);abertas.add(e.target.value);painel();avisa('Categoria alterada para todos os meses.')}};
-$('painel').oninput=e=>{const c={psaldo:'saldo',plazer:'lazer',pdevo:'devo'}[e.target.id];if(!c)return;const v=e.target.value.trim();if(v)PLANO[c]=lerValor(v);else delete PLANO[c];if(c==='saldo'){if(v)PLANO.em=iso(new Date());else delete PLANO.em}guarda('plano',PLANO);caixa(classifica())};
+$('painel').oninput=e=>{const c={psaldo:'saldo',pfat:'fatura',plazer:'lazer',pdevo:'devo'}[e.target.id];if(!c)return;const v=e.target.value.trim();if(v)PLANO[c]=lerValor(v);else delete PLANO[c];if(c==='saldo'){if(v)PLANO.em=iso(new Date());else delete PLANO.em;PLANO.ts=Date.now()}if(c==='fatura'){PLANO.fem=iso(new Date());PLANO.fts=Date.now()}guarda('plano',PLANO);mostraConta();caixa(classifica())};
 
 desenha();pendentes();
 if('serviceWorker' in navigator&&/^http/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
