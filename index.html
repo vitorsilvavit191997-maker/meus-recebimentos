@@ -61,7 +61,7 @@ dialog::backdrop{background:#0009}
 @media(prefers-reduced-motion:reduce){.ouv i{animation:none}}
 .c{background:var(--sup);border-radius:16px;padding:14px;margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .c label{font-size:14px;color:var(--fraco)}.c label>*{color:var(--ink);font-size:16px;margin-top:3px}
-.c .t{grid-column:1/-1}.c .valor{font-size:22px;font-weight:700}.c .erro{border:2px solid var(--sai)}
+.c .t{grid-column:1/-1}.c .tp{font-weight:700;font-size:18px;min-height:52px;border:2px solid}.c .tp.entrada{color:var(--ent)}.c .tp.saida{color:var(--sai)}.c .valor{font-size:22px;font-weight:700}.c .erro{border:2px solid var(--sai)}
 .ac{display:flex;gap:10px;margin-top:14px;position:sticky;bottom:0;background:var(--bg);padding:8px 0}
 .ac .s{min-height:60px}
 .mn button{display:block;width:100%;text-align:left;border-bottom:1px solid var(--linha);padding:12px 0}
@@ -129,7 +129,8 @@ dialog::backdrop{background:#0009}
   const MOEDA = /^(reais|real|conto|contos|pila|pilas)$/;
   const PREP = /^(de|do|da|dos|das|para|pra|pro|pros|pras|ao|à|a|no|na|com)$/;
   const ENTRA = /^(recebi|recebemos|recebido|entrou|entraram|ganhei|caiu)$/;
-  const SAI = /^(paguei|pagamos|gastei|gastamos|transferi|enviei|mandei|comprei)$/;
+  const SAI = /^(paguei|pagamos|gastei|gastamos|transferi|enviei|mandei|comprei|coloquei|botei|pus|abasteci|passei|debitei|usei)$/;
+  const GASTO = /(^|\s)(gasolina|combustível|diesel|etanol|álcool|mercado|supermercado|almoço|lanche|comida|padaria|farmácia|boleto|fatura|imposto|aluguel|luz|água|internet)(\s|$)/i;
   const OUTRO = /^(pagou|mandou|transferiu|depositou|enviou|passou|fez)$/;
   const MOTIVO = /^(referente|referentes|ref|relativo|relativa|sobre|por|pelo|pela|pelos|pelas|motivo)$/;
   const SERVICO = /^(instalação|serviço|serviços|manutenção|projeto|limpeza|conta|aluguel|parcela|entrada|usina|mão|material|materiais|venda|orçamento|conserto|visita|gasolina|combustível|diesel|almoço|comida|mercado|luz|água|internet|energia|diária|frete|imposto|boleto)$/;
@@ -244,7 +245,9 @@ dialog::backdrop{background:#0009}
 
   function interpretar(texto, hoje) {
     hoje = hoje || new Date();
-    const T = tokens(texto || ''), segs = [];
+    // "passei no débito" diz só a forma, não é outro lançamento
+    texto = (texto || '').replace(/[,.]?\s*(?:e\s+)?(?:eu\s+)?(?:(?:passei|paguei|foi|coloquei)\s+)?(?:no|em|com|pelo|via)\s+(?:o\s+)?(?:cartão\s+(?:de|no)\s+)?(débito|crédito)(?![\p{L}])/giu, (m, k) => /^d/i.test(k) ? ' no cartão' : ' no cartão, com cartão de crédito');
+    const T = tokens(texto), segs = [];
     let atual = { T: [], valor: null, verbo: false, pos: -1 };
     const fecha = () => { if (atual.T.length) segs.push(atual); atual = { T: [], valor: null, verbo: false, pos: -1 }; };
     for (let i = 0; i < T.length; i++) {
@@ -315,6 +318,9 @@ dialog::backdrop{background:#0009}
         }
         if (resto) motivo = motivo ? motivo + ', ' + resto : resto;
       }
+      if (!motivo && s.T.some(x => x.l === 'abasteci')) motivo = 'combustível';
+      // sem verbo nenhum: gasolina, mercado, boleto... é gasto
+      if (v < 0 && !out.length && GASTO.test(motivo + ' ' + pessoa)) tipo = 'saida';
       out.push({ tipo, valor: s.valor, pessoa: nome(pessoa), motivo: frase(motivo), forma, data });
     }
     return out;
@@ -367,7 +373,7 @@ $('ant').onclick=()=>{mes.setMonth(mes.getMonth()-1);desenha()};$('prox').onclic
 function desCards(){
  $('cards').innerHTML=cards.map((c,i)=>`<div class="c" data-i="${i}">
  <label>Valor<input class="valor" data-k="valor" inputmode="decimal" value="${c.valor?c.valor.toLocaleString('pt-BR',{minimumFractionDigits:2}):''}"></label>
- <label>Tipo<select data-k="tipo"><option value="entrada">Recebi</option><option value="saida"${c.tipo==='saida'?' selected':''}>Paguei</option></select></label>
+ <label>Tipo<select data-k="tipo" class="tp ${c.tipo}"><option value="entrada">Recebi</option><option value="saida"${c.tipo==='saida'?' selected':''}>Paguei</option></select></label>
  <label class="t">Pessoa<input data-k="pessoa" value="${E(c.pessoa)}"></label>
  <label class="t">Referente a<input data-k="motivo" value="${E(c.motivo)}"></label>
  <label>Forma<select data-k="forma">${FORMAS.map(f=>`<option${f===c.forma?' selected':''}>${f}</option>`).join('')}</select></label>
@@ -375,7 +381,7 @@ function desCards(){
  <label class="t">Banco<select data-k="conta">${opBanco(contaDe(c))}</select></label>
  <button class="per t" data-x="${i}">${editando?'Apagar este lançamento':'Tirar este'}</button></div>`).join('');botao()}
 function botao(){const g=gravando||ouvindo;$('ok').textContent=g?'Pronto':editando?'Salvar':cards.length>1?`Salvar os ${cards.length}`:cards.length?'Salvar':'Preencher à mão'}
-$('cards').oninput=e=>{const k=e.target.dataset.k,c=cards[e.target.closest('.c')?.dataset.i];if(!k||!c)return;c[k]=k==='valor'?lerValor(e.target.value):e.target.value;e.target.classList.remove('erro');if(k==='forma'&&!escolheu.has(c)){delete c.conta;c.conta=contaDe(c);e.target.closest('.c').querySelector('[data-k=conta]').value=c.conta}if(k==='conta')escolheu.add(c)};
+$('cards').oninput=e=>{const k=e.target.dataset.k,c=cards[e.target.closest('.c')?.dataset.i];if(!k||!c)return;c[k]=k==='valor'?lerValor(e.target.value):e.target.value;e.target.classList.remove('erro');if(k==='forma'&&!escolheu.has(c)){delete c.conta;c.conta=contaDe(c);e.target.closest('.c').querySelector('[data-k=conta]').value=c.conta}if(k==='conta')escolheu.add(c);if(k==='tipo')e.target.className='tp '+c.tipo};
 $('cards').onclick=e=>{const i=e.target.dataset.x;if(i===undefined)return;if(editando){const v=L,a=editando;if(grava(L.filter(x=>x.id!==a.id))){fecha();avisa('Lançamento apagado.',()=>grava([...L,a]))}}else{cards.splice(i,1);desCards()}};
 function lerTexto(){cards=interpretar($('txt').value).map(tiraBanco);desCards()}
 $('txt').oninput=()=>{if(!ouvindo)lerTexto()};
@@ -512,13 +518,16 @@ if(!Array.isArray(PLANO.contas)||PLANO.contas.length!==2){PLANO.contas=[{nome:'P
  if(PLANO.saldo!=null)Object.assign(PLANO.contas[0],{saldo:PLANO.saldo,em:PLANO.em,ts:PLANO.ts});delete PLANO.saldo;delete PLANO.em;delete PLANO.ts;guarda('plano',PLANO)}
 const escolheu=new WeakSet();
 const lerSaldo=t=>{t=String(t).trim().replace('−','-');if(!t)return null;const n=/^(R\$\s*)?-/.test(t),c=t.replace('-','').replace(/[R$\s]/g,'');return /^\d[\d.,]*$/.test(c)?(n?-1:1)*lerValor(c):null};
-const achaBanco=n=>{n=semAc(String(n||'').trim());const i=n?PLANO.contas.findIndex(c=>semAc(c.nome)===n):-1;return i<0?null:String(i)};
-const bancoNoTexto=x=>{const t=' '+semAc(x.motivo||'').replace(/[^a-z0-9]+/g,' ')+' ',i=PLANO.contas.findIndex(c=>t.includes(' '+semAc(c.nome).replace(/[^a-z0-9]+/g,' ').trim()+' '));return i<0?null:String(i)};
+const semEsp=t=>semAc(String(t||'')).replace(/[^a-z0-9]/g,'');
+// "PicPay", "Pic pay" e "pic-pay" são o mesmo banco
+const reBanco=n=>semEsp(n).split('').join('[^a-z0-9]*');
+const achaBanco=n=>{n=semEsp(n);const i=n?PLANO.contas.findIndex(c=>semEsp(c.nome)===n):-1;return i<0?null:String(i)};
+const bancoNoTexto=x=>{const t=semAc(x.motivo||''),i=PLANO.contas.findIndex(c=>semEsp(c.nome)&&new RegExp('(^|[^a-z0-9])'+reBanco(c.nome)+'($|[^a-z0-9])').test(t));return i<0?null:String(i)};
 // '0' e '1' são os bancos; 'f' é dinheiro na mão, que não mexe no saldo
 const contaDe=x=>x.conta??(x.forma==='Dinheiro'?'f':bancoNoTexto(x)??'0');
 const opBanco=v=>[...PLANO.contas.map((c,i)=>[String(i),c.nome]),['f','Fora dos bancos (dinheiro na mão)']].map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${E(n)}</option>`).join('');
 // "do João no PicPay": tira o banco do nome e marca a conta
-function tiraBanco(c){PLANO.contas.forEach((b,i)=>{const n=semAc(b.nome).replace(/[^a-z0-9 ]/g,'.');for(const k of ['pessoa','motivo']){const m=new RegExp('(^|\\s)(no|na|pelo|pela|em|para o|pro)\\s+'+n+'$').exec(semAc(c[k]));if(m&&semAc(c[k]).length===c[k].length){c[k]=c[k].slice(0,m.index).trim();c.conta=String(i);escolheu.add(c)}}});return c}
+function tiraBanco(c){PLANO.contas.forEach((b,i)=>{if(!semEsp(b.nome))return;if(c.tipo==='saida'&&semEsp(c.pessoa)===semEsp(b.nome)){c.pessoa='';c.conta=String(i);escolheu.add(c)}for(const k of ['pessoa','motivo']){const t=semAc(c[k]),m=new RegExp('(^|\\s)(no|na|do|da|pelo|pela|em|para o|pro)\\s+'+reBanco(b.nome)+'(?=$|[^a-z0-9])').exec(t);if(m&&t.length===c[k].length){c[k]=(c[k].slice(0,m.index)+c[k].slice(m.index+m[0].length)).replace(/^[\s,]+|[\s,]+$/g,'');c.conta=String(i);escolheu.add(c)}}});return c}
 function saldoConta(i){const c=PLANO.contas[i];if(c.saldo==null)return null;return Math.round(L.filter(x=>contaDe(x)===String(i)&&x.data<=iso(new Date())&&!credito(x)&&depois(x,c.em,c.ts)).reduce((s,x)=>s+(x.tipo==='saida'?-1:1)*x.valor,c.saldo)*100)/100}
 function saldoHoje(){const v=[0,1].map(saldoConta).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)*100)/100:null}
 function mostraConta(){const s=saldoHoje(),f=PLANO.contas.filter(c=>c.saldo==null);
